@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ฟาร์มนักคิดเลข</title>
+<meta name="claude:search" content="เกมฟาร์มคณิตศาสตร์ภาษาไทยสำหรับเด็กประถม ตอบโจทย์บวก ลบ คูณ หาร เพื่อรับเหรียญ ซื้อเมล็ดผัก ปลูก เก็บเกี่ยว ขาย และอัปเกรดฟาร์ม มีตัวละครชาวนาและลูกเจี๊ยบ คล้ายเกมฟาร์มจำลอง">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Mitr:wght@400;500;600&display=swap">
+<style>
+/* Layout: sunny farm scene on top, tabbed control panel below (side by side on wide screens) */
+:root{
+  --sky1:#aee0ff; --sky2:#e6f7ff; --grass:#7ccf5a; --grass-d:#4fa83d;
+  --soil:#9a6a45; --soil-d:#6f4629; --ink:#3b2a1d; --ink-soft:#7a6652;
+  --panel:#ffffff; --panel-2:#f2f9ee; --line:#d9e8cf;
+  --coin:#ffc928; --coin-d:#d99a00; --berry:#ff6b5e; --blue:#3d8bff; --good:#2fae5d;
+  --font-display:'Mitr','Noto Sans Thai',sans-serif; --font-body:'Mali','Noto Sans Thai',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:auto}
+body{margin:0;background:linear-gradient(#aee0ff 0,#e6f7ff 260px,#dff3d2 260px) no-repeat #dff3d2;color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);font-weight:500;margin:0}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-size:1.45rem;line-height:1.1}
+.brand small{display:block;color:var(--ink-soft);font-size:.8rem}
+.hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:6px;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:4px 12px 4px 6px;font-family:var(--font-display);font-size:1.05rem;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 var(--line)}
+.pill.coins{border-color:#ffe08a;box-shadow:0 2px 0 #ffe08a}
+.coin{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--coin) 55%,var(--coin-d));border:2px solid var(--coin-d);display:inline-grid;place-items:center;font-size:.7rem;color:#8a5a00;font-family:var(--font-display)}
+.iconbtn{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:5px 10px;font-size:.85rem}
+.iconbtn:hover{background:var(--panel-2)}
+
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+
+/* farm scene */
+.scene{position:relative;border-radius:22px;overflow:hidden;border:3px solid #fff;box-shadow:0 6px 0 rgba(60,110,40,.25);background:linear-gradient(#9fdcff,#d9f2ff 55%,#bfe9a3 55%)}
+.hills{position:absolute;left:0;right:0;top:0;height:46%;pointer-events:none}
+.hills svg{width:100%;height:100%;display:block}
+.stage{position:relative;padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.sceneHead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;position:relative;z-index:2}
+.farmname{background:rgba(255,255,255,.9);border-radius:14px;padding:4px 12px;font-family:var(--font-display);font-size:1rem}
+.farmname span{color:var(--grass-d)}
+.cast{display:flex;align-items:flex-end;gap:6px;position:relative;z-index:2;min-height:150px}
+.farmer{width:112px;flex:none}
+.farmer svg,.chickbig svg{width:100%;height:auto;display:block;overflow:visible}
+.bubble{position:relative;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px 12px;font-size:.92rem;max-width:300px;margin-bottom:60px;box-shadow:0 3px 0 var(--line)}
+.bubble::before{content:"";position:absolute;left:-9px;bottom:14px;width:14px;height:14px;background:#fff;border-left:2px solid var(--line);border-bottom:2px solid var(--line);transform:rotate(45deg)}
+.barn{margin-left:auto;width:120px;flex:none;align-self:flex-end}
+.barn svg{width:100%;height:auto;display:block}
+.field{position:relative;z-index:2;background:linear-gradient(var(--soil),var(--soil-d));border-radius:18px;padding:12px;border:3px solid #5a381f;box-shadow:inset 0 4px 0 rgba(255,255,255,.12)}
+.plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.plot{position:relative;aspect-ratio:1/1;border-radius:14px;border:3px dashed rgba(255,255,255,.28);background:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 6px,rgba(0,0,0,0) 6px 18px),#7d5233;display:grid;place-items:center;padding:0;overflow:hidden}
+.plot:hover{border-color:rgba(255,255,255,.6)}
+.plot.ready{border:3px solid #ffe28a;background-color:#8a5a37;animation:glow 1.2s ease-in-out infinite alternate}
+.plot svg{width:84%;height:84%;display:block}
+.plot .bar{position:absolute;left:8px;right:8px;bottom:6px;height:7px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden}
+.plot .bar i{display:block;height:100%;background:linear-gradient(90deg,#b5ee73,#5fd24a);width:0}
+.plot .tag{position:absolute;top:4px;left:0;right:0;text-align:center;font-size:.7rem;font-family:var(--font-display);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.plot.empty .plus{font-size:1.7rem;color:rgba(255,255,255,.5);font-family:var(--font-display)}
+.plot.ready svg{animation:hop 1s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(255,226,138,.0)}to{box-shadow:0 0 14px 3px rgba(255,226,138,.8)}}
+.seedbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:relative;z-index:2;background:rgba(255,255,255,.85);border-radius:14px;padding:8px 10px}
+.seedbar b{font-family:var(--font-display);font-weight:500;font-size:.9rem;margin-right:2px}
+.seedchip{display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:2px 8px 2px 4px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.seedchip svg{width:26px;height:26px}
+.seedchip[aria-pressed=true]{border-color:var(--grass-d);background:#eaf9dd;box-shadow:0 0 0 2px #b9e59a}
+.seedchip:disabled{opacity:.45;cursor:default}
+.hint{font-size:.82rem;color:var(--ink-soft)}
+
+/* panel */
+.panel{background:var(--panel);border-radius:22px;border:3px solid #fff;box-shadow:0 6px 0 rgba(60,110,40,.2);overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel-2);border-bottom:2px solid var(--line)}
+.tab{border:0;background:transparent;padding:10px 4px;font-family:var(--font-display);font-size:.95rem;display:flex;flex-direction:column;align-items:center;gap:2px;border-bottom:4px solid transparent}
+.tab svg{width:26px;height:26px}
+.tab[aria-selected=true]{background:#fff;border-bottom-color:var(--grass-d)}
+.tab .dot{position:absolute}
+.pane{padding:14px;display:flex;flex-direction:column;gap:12px}
+.pane[hidden]{display:none}
+.lvls{display:flex;gap:6px;flex-wrap:wrap}
+.lvl{border:2px solid var(--line);background:#fff;border-radius:12px;padding:3px 10px;font-size:.85rem}
+.lvl[aria-pressed=true]{background:var(--grass-d);border-color:var(--grass-d);color:#fff}
+.qcard{display:flex;gap:10px;align-items:flex-start}
+.chickbig{width:64px;flex:none}
+.qbox{flex:1;min-width:0;background:var(--panel-2);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.qtext{font-family:var(--font-display);font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.2;overflow-wrap:anywhere}
+.qmeta{font-size:.8rem;color:var(--ink-soft)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:3px solid var(--line);background:#fff;border-radius:16px;padding:12px 6px;font-family:var(--font-display);font-size:1.5rem;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+.choice:hover{background:#f7fff0;border-color:#b9e59a}
+.choice:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.choice.right{background:#d8f6df;border-color:var(--good);box-shadow:0 4px 0 #8bd9a5}
+.choice.wrong{background:#ffe1de;border-color:var(--berry);box-shadow:0 4px 0 #ffb2ab}
+.choice:disabled{cursor:default}
+.fb{min-height:48px;border-radius:14px;padding:8px 12px;font-size:.95rem;background:var(--panel-2)}
+.fb.ok{background:#d8f6df}.fb.no{background:#ffe9e6}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{flex:1 1 90px;background:var(--panel-2);border-radius:12px;padding:6px 10px;font-size:.8rem;color:var(--ink-soft)}
+.stat b{display:block;font-family:var(--font-display);font-weight:500;font-size:1.2rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:14px;padding:9px 16px;font-family:var(--font-display);font-size:1rem;background:var(--grass-d);color:#fff;box-shadow:0 4px 0 #357a2a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #357a2a}
+.btn.gold{background:var(--coin);color:#6b4500;box-shadow:0 4px 0 var(--coin-d)}
+.btn.gold:active{box-shadow:0 1px 0 var(--coin-d)}
+.btn:disabled{background:#d6dccf;color:#8b937f;box-shadow:0 4px 0 #bcc4b2;cursor:default;transform:none}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:16px;padding:8px 10px;background:#fff}
+.row .ico{width:44px;height:44px;flex:none;background:var(--panel-2);border-radius:12px;display:grid;place-items:center}
+.row .ico svg{width:36px;height:36px}
+.row .info{flex:1;min-width:0}
+.row .info b{font-family:var(--font-display);font-weight:500}
+.row .info div{font-size:.8rem;color:var(--ink-soft)}
+.price{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.price .coin{width:18px;height:18px;font-size:.55rem}
+.empty-note{text-align:center;color:var(--ink-soft);padding:16px 6px}
+.lvbadge{display:inline-block;background:#e6f2ff;color:#2a62c7;border-radius:8px;padding:0 6px;font-size:.72rem;margin-left:4px;font-family:var(--font-display)}
+.dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#dfe7d8}
+.dots i.on{background:var(--grass-d)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(40,60,30,.5);display:grid;place-items:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.sheet{background:#fff;border-radius:24px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;border:4px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.15)}
+.sheet h3{font-size:1.15rem}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;font-size:.95rem;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.float{position:fixed;pointer-events:none;font-family:var(--font-display);font-size:1.3rem;color:#b57a00;text-shadow:0 1px 0 #fff,0 0 6px #fff;z-index:70;animation:rise 1s ease-out forwards}
+@keyframes rise{to{transform:translateY(-60px);opacity:0}}
+.footer{font-size:.78rem;color:var(--ink-soft);text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:420px){.farmer{width:92px}.barn{width:84px}.bubble{font-size:.85rem;margin-bottom:46px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div id="logoSvg" style="width:44px;height:44px"></div>
+      <div><h1>ฟาร์มนักคิดเลข</h1><small>ตอบโจทย์ ได้เหรียญ ปลูกผัก ขายรวย</small></div>
+    </div>
+    <div class="hud">
+      <div class="pill coins" title="เหรียญของฉัน"><span class="coin">฿</span><span id="coins">0</span></div>
+      <button class="iconbtn" id="soundBtn" aria-pressed="true">🔊 เสียง</button>
+      <button class="iconbtn" id="resetBtn">เริ่มใหม่</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="scene" aria-label="ฟาร์มของฉัน">
+      <div class="hills" id="hills"></div>
+      <div class="stage">
+        <div class="sceneHead">
+          <div class="farmname" id="farmname"></div>
+        </div>
+        <div class="cast">
+          <div class="farmer" id="farmer"></div>
+          <div class="bubble" id="bubble">สวัสดี! ตอบโจทย์เพื่อหาเหรียญนะ</div>
+          <div class="barn" id="barn"></div>
+        </div>
+        <div class="field">
+          <div class="plots" id="plots"></div>
+        </div>
+        <div class="seedbar" id="seedbar"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="เมนูเกม">
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="tab" role="tab" data-tab="quiz" aria-selected="true"><span data-ic="quiz"></span>โจทย์</button>
+        <button class="tab" role="tab" data-tab="shop" aria-selected="false"><span data-ic="shop"></span>ร้านเมล็ด</button>
+        <button class="tab" role="tab" data-tab="market" aria-selected="false"><span data-ic="market"></span>ตลาด</button>
+        <button class="tab" role="tab" data-tab="upg" aria-selected="false"><span data-ic="upg"></span>อัปเกรด</button>
+      </div>
+
+      <div class="pane" id="pane-quiz">
+        <div><b>เลือกระดับโจทย์</b>
+          <div class="lvls" id="lvls"></div>
+        </div>
+        <div id="quizMount"></div>
+        <div class="stats">
+          <div class="stat">ตอบถูก<b id="stCorrect">0</b></div>
+          <div class="stat">ถูกติดกัน<b id="stStreak">0</b></div>
+          <div class="stat">ถูกติดกันสูงสุด<b id="stBest">0</b></div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-shop" hidden>
+        <div class="hint">ซื้อเมล็ดต้องจ่ายเหรียญ และตอบโจทย์ของผักชนิดนั้นให้ถูก ผักแพงจะมีโจทย์ยากขึ้น</div>
+        <div class="list" id="shopList"></div>
+      </div>
+
+      <div class="pane" id="pane-market" hidden>
+        <div class="hint" id="marketHint"></div>
+        <div class="list" id="marketList"></div>
+        <button class="btn gold" id="sellAll">ขายทั้งหมด</button>
+      </div>
+
+      <div class="pane" id="pane-upg" hidden>
+        <div class="hint">เอาเหรียญมาอัปเกรดฟาร์มให้ใหญ่และเก่งขึ้น</div>
+        <div class="list" id="upgList"></div>
+      </div>
+    </section>
+  </div>
+  <div class="footer">โครงงานพัฒนาสื่อเพื่อการศึกษา วิชาคณิตศาสตร์ · เกมบันทึกความคืบหน้าในเครื่องของคุณอัตโนมัติ</div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <button class="iconbtn" id="modalClose">ยกเลิก</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ---------- ข้อมูลผัก ---------- */
+const VEGS=[
+ {id:'carrot',name:'แครอท',lv:1,cost:10,sell:20,time:10,topic:'บวก ลบ ไม่เกิน 20'},
+ {id:'cabbage',name:'กะหล่ำปลี',lv:2,cost:30,sell:65,time:20,topic:'บวก ลบ ไม่เกิน 100'},
+ {id:'tomato',name:'มะเขือเทศ',lv:3,cost:70,sell:160,time:35,topic:'สูตรคูณ แม่ 2–9'},
+ {id:'corn',name:'ข้าวโพด',lv:4,cost:150,sell:350,time:55,topic:'คูณเลขหลักสิบ และบวกลบหลักร้อย'},
+ {id:'eggplant',name:'มะเขือม่วง',lv:5,cost:300,sell:720,time:80,topic:'หารลงตัว'},
+ {id:'pumpkin',name:'ฟักทอง',lv:6,cost:600,sell:1500,time:120,topic:'โจทย์ผสม 2 ขั้นตอน'}
+];
+const REWARD={1:4,2:8,3:14,4:22,5:32,6:45};
+const UPG={
+ plots:{name:'ขยายแปลงปลูก',desc:'เพิ่มจำนวนแปลง',costs:[80,300,900],max:3},
+ fert:{name:'ปุ๋ยเร่งโต',desc:'ผักโตเร็วขึ้น 15% ต่อระดับ',costs:[120,400,1000],max:3},
+ stall:{name:'แผงขายผัก',desc:'ราคาขายเพิ่ม 10% ต่อระดับ',costs:[150,500,1200],max:3}
+};
+const PLOTN=[4,6,9,12];
+const FARMNAMES=['ฟาร์มเล็กๆ','ฟาร์มกำลังโต','ฟาร์มสุขสันต์','ฟาร์มเศรษฐี'];
+const vegById=id=>VEGS.find(v=>v.id===id);
+
+/* ---------- ตัวสร้างโจทย์ (ระดับประถม) ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function genQ(lv){
+  let a,b,c,q,ans,why;
+  if(lv===1){
+    if(Math.random()<.55){a=ri(2,12);b=ri(2,20-a);ans=a+b;q=`${a} + ${b} = ?`;why=`${a} + ${b} = ${ans}`;}
+    else{a=ri(6,20);b=ri(1,a-1);ans=a-b;q=`${a} − ${b} = ?`;why=`${a} − ${b} = ${ans}`;}
+  }else if(lv===2){
+    if(Math.random()<.5){a=ri(12,79);b=ri(10,99-a);ans=a+b;q=`${a} + ${b} = ?`;why=`${a} + ${b} = ${ans}`;}
+    else{a=ri(30,99);b=ri(11,a-1);ans=a-b;q=`${a} − ${b} = ?`;why=`${a} − ${b} = ${ans}`;}
+  }else if(lv===3){
+    a=ri(2,9);b=ri(2,9);ans=a*b;q=`${a} × ${b} = ?`;why=`${a} × ${b} = ${ans}`;
+  }else if(lv===4){
+    const t=ri(1,3);
+    if(t===1){a=ri(11,30);b=ri(2,5);ans=a*b;q=`${a} × ${b} = ?`;why=`${a} × ${b} = ${ans}`;}
+    else if(t===2){a=ri(120,600);b=ri(110,390);ans=a+b;q=`${a} + ${b} = ?`;why=`${a} + ${b} = ${ans}`;}
+    else{a=ri(300,900);b=ri(110,a-100);ans=a-b;q=`${a} − ${b} = ?`;why=`${a} − ${b} = ${ans}`;}
+  }else if(lv===5){
+    b=ri(2,9);ans=ri(3,12);a=b*ans;q=`${a} ÷ ${b} = ?`;why=`${a} ÷ ${b} = ${ans} เพราะ ${b} × ${ans} = ${a}`;
+  }else{
+    const t=ri(1,4);
+    if(t===1){a=ri(3,9);b=ri(3,9);c=ri(5,30);ans=a*b+c;q=`${a} × ${b} + ${c} = ?`;why=`${a} × ${b} = ${a*b} แล้ว + ${c} = ${ans}`;}
+    else if(t===2){a=ri(3,9);b=ri(3,9);c=ri(1,a*b-1);ans=a*b-c;q=`${a} × ${b} − ${c} = ?`;why=`${a} × ${b} = ${a*b} แล้ว − ${c} = ${ans}`;}
+    else if(t===3){b=ri(2,9);const d=ri(3,9);a=b*d;c=ri(4,40);ans=d+c;q=`${a} ÷ ${b} + ${c} = ?`;why=`${a} ÷ ${b} = ${d} แล้ว + ${c} = ${ans}`;}
+    else{a=ri(20,60);b=ri(2,9);c=ri(2,9);ans=a+b*c;q=`${a} + ${b} × ${c} = ?`;why=`คูณก่อน ${b} × ${c} = ${b*c} แล้ว + ${a} = ${ans}`;}
+  }
+  /* ตัวเลือกหลอกที่ดูสมเหตุสมผล */
+  const set=new Set([ans]);let guard=0;
+  const spread=Math.max(3,Math.round(ans*.15));
+  while(set.size<4&&guard++<60){
+    let d=ri(1,spread)*(Math.random()<.5?-1:1);
+    if(Math.random()<.25)d=[10,-10,1,-1,2,-2][ri(0,5)];
+    const o=ans+d;if(o>=0)set.add(o);
+  }
+  while(set.size<4)set.add(ans+set.size);
+  const opts=[...set].sort(()=>Math.random()-.5);
+  return{q,ans,opts,why,lv};
+}
+
+/* ---------- ภาพวาด SVG ---------- */
+const VEGSVG={
+ carrot:`<path d="M32 20c7 0 11 5 8 12L33 58c-1 2-3 2-4 0L22 32c-3-7 3-12 10-12z" fill="#ff8a2b"/><path d="M26 30h7M27 38h6M29 46h4" stroke="#e46a00" stroke-width="2" stroke-linecap="round"/><path d="M32 21c-6-3-8-10-4-15 4 2 6 6 4 15zM32 21c1-8 5-13 11-12-1 6-5 10-11 12zM32 21c-9-1-14-6-14-12 6 0 12 4 14 12z" fill="#4fbf4a"/>`,
+ cabbage:`<circle cx="32" cy="36" r="22" fill="#8fd16a"/><path d="M14 36c4-14 28-14 36 0" fill="none" stroke="#5fb23f" stroke-width="3"/><circle cx="32" cy="38" r="14" fill="#b3e68a"/><path d="M32 24v28M22 30c6 6 6 14 0 20M42 30c-6 6-6 14 0 20" stroke="#7cc656" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+ tomato:`<circle cx="32" cy="38" r="21" fill="#ff4b3e"/><ellipse cx="25" cy="30" rx="6" ry="4" fill="#ff8c80" transform="rotate(-30 25 30)"/><path d="M32 18l-4 6-8-2 5 6-3 7 7-3 3 6 3-6 7 3-3-7 5-6-8 2z" fill="#3fae3f" transform="translate(0 -4)"/>`,
+ corn:`<path d="M32 6c9 6 12 20 11 36-1 8-5 12-11 12S22 50 21 42C20 26 23 12 32 6z" fill="#ffd33d"/><path d="M26 18h12M24 26h16M23 34h18M24 42h16" stroke="#e8a900" stroke-width="2.2" stroke-linecap="round"/><path d="M32 18v32" stroke="#e8a900" stroke-width="2"/><path d="M32 58C18 56 12 44 14 28c8 4 14 12 18 30zM32 58c14-2 20-14 18-30-8 4-14 12-18 30z" fill="#5cc04c"/>`,
+ eggplant:`<path d="M38 14c12 6 14 22 8 34-5 10-18 14-26 8-8-7-4-20 6-30 5-6 8-14 12-12z" fill="#7a3fb8"/><ellipse cx="27" cy="38" rx="3.5" ry="7" fill="#a56fe0" opacity=".7" transform="rotate(30 27 38)"/><path d="M33 10c4-4 12-4 14 2-4 5-9 6-14-2zM32 12l12 8-4 4z" fill="#3fae3f"/>`,
+ pumpkin:`<ellipse cx="32" cy="38" rx="25" ry="19" fill="#ff9a1f"/><ellipse cx="22" cy="38" rx="9" ry="18" fill="#ffb54d" opacity=".9"/><ellipse cx="42" cy="38" rx="9" ry="18" fill="#ffb54d" opacity=".9"/><ellipse cx="32" cy="38" rx="8" ry="19" fill="#ff8a00"/><path d="M30 20c0-6 2-9 6-10l2 4c-3 1-3 3-3 6z" fill="#4d9a3a"/><path d="M38 22c5 0 9-3 10-7-4-1-8 1-10 7z" fill="#5cc04c"/>`
+};
+const vegIcon=(id,size)=>`<svg viewBox="0 0 64 64" ${size?`width="${size}" height="${size}"`:''} aria-hidden="true">${VEGSVG[id]}</svg>`;
+const SEEDSVG=`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="46" rx="22" ry="10" fill="#8a5a37"/><ellipse cx="28" cy="40" rx="5" ry="3.2" fill="#f4e3b0" transform="rotate(-25 28 40)"/><ellipse cx="38" cy="42" rx="5" ry="3.2" fill="#f4e3b0" transform="rotate(20 38 42)"/></svg>`;
+const SPROUTSVG=`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="50" rx="22" ry="9" fill="#7d5233"/><path d="M32 50V30" stroke="#4fa83d" stroke-width="4" stroke-linecap="round"/><path d="M32 34c-8 0-13-5-13-11 8 0 13 4 13 11zM32 30c0-8 5-12 12-12 0 7-5 11-12 12z" fill="#6cd24f"/></svg>`;
+const MIDSVG=`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="52" rx="22" ry="8" fill="#7d5233"/><path d="M32 52V26" stroke="#3f9a35" stroke-width="4" stroke-linecap="round"/><path d="M32 40c-10 0-16-6-16-14 10 0 16 5 16 14zM32 34c0-10 6-16 16-16 0 9-6 15-16 16zM32 48c8 0 13-4 14-10-8 0-13 4-14 10z" fill="#5cc04c"/></svg>`;
+
+const ICONS={
+ quiz:`<svg viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="24" rx="6" fill="#ffe08a" stroke="#d99a00" stroke-width="2"/><text x="16" y="23" text-anchor="middle" font-size="17" font-weight="700" fill="#8a5a00" font-family="Mitr,sans-serif">+×</text></svg>`,
+ shop:`<svg viewBox="0 0 32 32"><path d="M5 12l3-7h16l3 7z" fill="#ff6b5e"/><rect x="6" y="12" width="20" height="15" rx="2" fill="#ffe2c2" stroke="#c78a4a" stroke-width="2"/><rect x="13" y="17" width="6" height="10" fill="#c78a4a"/></svg>`,
+ market:`<svg viewBox="0 0 32 32"><path d="M4 12h24l-2 15H6z" fill="#e0b070" stroke="#a8742f" stroke-width="2" stroke-linejoin="round"/><path d="M10 12c0-8 12-8 12 0" fill="none" stroke="#a8742f" stroke-width="2.5"/><circle cx="16" cy="20" r="4" fill="#ffc928" stroke="#d99a00" stroke-width="1.5"/></svg>`,
+ upg:`<svg viewBox="0 0 32 32"><path d="M16 3l10 11h-6v13H12V14H6z" fill="#6cd24f" stroke="#3f9a35" stroke-width="2" stroke-linejoin="round"/></svg>`
+};
+function farmerSVG(mood){
+  const mouth=mood==='sad'?'<path d="M44 66q6-5 12 0" stroke="#7a3b2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    :mood==='cheer'?'<path d="M43 63q7 10 14 0z" fill="#7a3b2a"/><path d="M46 66q4 3 8 0" stroke="#ff8a8a" stroke-width="2" fill="none"/>'
+    :'<path d="M43 63q7 7 14 0" stroke="#7a3b2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  const brow=mood==='sad'?'<path d="M34 49l9 3M66 49l-9 3" stroke="#5a3a22" stroke-width="2.5" stroke-linecap="round"/>':'';
+  const arm=mood==='cheer'?'<path d="M24 98C14 86 12 76 14 66" stroke="#ffd2a8" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M76 98C86 86 88 76 86 66" stroke="#ffd2a8" stroke-width="9" stroke-linecap="round" fill="none"/>'
+    :'<path d="M24 100c-4 10-4 18-2 26M76 100c4 10 4 18 2 26" stroke="#ffd2a8" stroke-width="9" stroke-linecap="round" fill="none"/>';
+  return `<svg viewBox="0 0 100 150" aria-label="ชาวนาน้อย">
+  <ellipse cx="50" cy="146" rx="30" ry="4" fill="rgba(0,0,0,.15)"/>
+  <path d="M38 124v20M62 124v20" stroke="#3d6fd6" stroke-width="12" stroke-linecap="round"/>
+  <ellipse cx="38" cy="145" rx="11" ry="4.5" fill="#6b4229"/><ellipse cx="62" cy="145" rx="11" ry="4.5" fill="#6b4229"/>
+  <path d="M28 88h44l4 44H24z" fill="#4a7fe8"/>
+  <path d="M30 88h40v14H30z" fill="#ff7a6b"/>
+  ${arm}
+  <path d="M36 88v12M64 88v12" stroke="#4a7fe8" stroke-width="7"/>
+  <circle cx="40" cy="104" r="3" fill="#ffd33d"/><circle cx="60" cy="104" r="3" fill="#ffd33d"/>
+  <path d="M22 54c-8 4-10 16-6 26 4-4 6-10 6-26zM78 54c8 4 10 16 6 26-4-4-6-10-6-26z" fill="#6b3d22"/>
+  <circle cx="50" cy="58" r="26" fill="#ffd2a8"/>
+  <path d="M26 54c2-14 14-20 24-20s22 6 24 20c-8-6-16-9-24-9s-16 3-24 9z" fill="#6b3d22"/>
+  <ellipse cx="50" cy="36" rx="38" ry="8" fill="#f2c15a" stroke="#c9922a" stroke-width="2"/>
+  <path d="M28 36c0-20 10-26 22-26s22 6 22 26z" fill="#f7d37a" stroke="#c9922a" stroke-width="2"/>
+  <path d="M28 32h44" stroke="#e5533d" stroke-width="5"/>
+  <circle cx="40" cy="58" r="3.6" fill="#3b2a1d"/><circle cx="60" cy="58" r="3.6" fill="#3b2a1d"/>
+  <circle cx="41" cy="57" r="1.1" fill="#fff"/><circle cx="61" cy="57" r="1.1" fill="#fff"/>
+  <circle cx="33" cy="66" r="4.5" fill="#ff9d94" opacity=".7"/><circle cx="67" cy="66" r="4.5" fill="#ff9d94" opacity=".7"/>
+  ${brow}${mouth}</svg>`;
+}
+function chickSVG(mood){
+  const eye=mood==='sad'?'<path d="M24 34l8 3M56 34l-8 3" stroke="#3b2a1d" stroke-width="2.5" stroke-linecap="round"/>':'';
+  return `<svg viewBox="0 0 80 84" aria-label="ลูกเจี๊ยบ"><ellipse cx="40" cy="80" rx="22" ry="3.5" fill="rgba(0,0,0,.12)"/>
+  <path d="M30 76v6M50 76v6" stroke="#ff9a2b" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="40" cy="52" rx="28" ry="25" fill="#ffd93d"/>
+  <path d="M14 52c-6 0-8 10-2 14 4-3 5-8 2-14zM66 52c6 0 8 10 2 14-4-3-5-8-2-14z" fill="#f5be1a"/>
+  <path d="M36 28c-2-8 2-12 4-12s6 4 4 12zM30 30c-6-6-3-11 0-11s5 5 4 11z" fill="#ffd93d"/>
+  <circle cx="30" cy="46" r="4" fill="#3b2a1d"/><circle cx="50" cy="46" r="4" fill="#3b2a1d"/>
+  <circle cx="31" cy="45" r="1.3" fill="#fff"/><circle cx="51" cy="45" r="1.3" fill="#fff"/>${eye}
+  <path d="M34 54l6 8 6-8z" fill="#ff9a2b"/>
+  <circle cx="22" cy="56" r="4" fill="#ff9d94" opacity=".6"/><circle cx="58" cy="56" r="4" fill="#ff9d94" opacity=".6"/></svg>`;
+}
+const BARNSVG=`<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M10 96V42L60 8l50 34v54z" fill="#e5533d"/><path d="M10 42L60 8l50 34" fill="none" stroke="#b83a2a" stroke-width="5" stroke-linejoin="round"/><rect x="38" y="52" width="44" height="44" fill="#fff4e6" stroke="#b83a2a" stroke-width="4"/><path d="M38 52l44 44M82 52L38 96" stroke="#b83a2a" stroke-width="4"/><circle cx="60" cy="34" r="8" fill="#fff4e6" stroke="#b83a2a" stroke-width="3"/></svg>`;
+const HILLS=`<svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="330" cy="26" r="16" fill="#fff3a6"/><ellipse cx="80" cy="22" rx="30" ry="9" fill="#fff" opacity=".9"/><ellipse cx="110" cy="28" rx="24" ry="8" fill="#fff" opacity=".9"/><ellipse cx="240" cy="16" rx="26" ry="7" fill="#fff" opacity=".8"/><path d="M0 100V62c50-26 110-20 160 0s120 24 240-6v44z" fill="#a5de86"/><path d="M0 100V78c60-14 120-8 200 6s140 6 200-8v24z" fill="#8fd16a"/></svg>`;
+/* ---------- สถานะเกม ---------- */
+const KEY='math-farm-v1';
+const fresh=()=>({coins:20,seeds:{},inv:{},plots:Array(PLOTN[0]).fill(null),up:{plots:0,fert:0,stall:0},st:{correct:0,streak:0,best:0},sel:null,lvl:1,sound:true});
+let S=fresh();
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S=Object.assign(fresh(),d);S.up=Object.assign({plots:0,fert:0,stall:0},d.up);S.st=Object.assign({correct:0,streak:0,best:0},d.st);
+  while(S.plots.length<PLOTN[S.up.plots])S.plots.push(null);}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('th-TH');
+const growMs=v=>v.time*1000*(1-.15*S.up.fert);
+const sellPrice=v=>Math.round(v.sell*(1+.1*S.up.stall));
+const farmTotal=()=>S.up.plots+S.up.fert+S.up.stall;
+
+/* ---------- เสียง ---------- */
+let AC=null;
+function tone(f,d,t=0,type='sine',vol=.12){
+  if(!S.sound)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+    o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d);}catch(e){}
+}
+const sfx={
+  ok(){tone(660,.12);tone(880,.18,.1)},
+  bad(){tone(220,.25,0,'triangle');tone(165,.3,.15,'triangle')},
+  coin(){tone(988,.08,0,'square',.07);tone(1319,.25,.08,'square',.07)},
+  plant(){tone(300,.1,0,'triangle');tone(420,.12,.08,'triangle')},
+  pick(){tone(520,.08)}
+};
+
+/* ---------- ข้อความและตัวละคร ---------- */
+let moodTimer=0;
+function say(text,mood='happy',keep){
+  $('bubble').textContent=text;
+  $('farmer').innerHTML=farmerSVG(mood);
+  clearTimeout(moodTimer);
+  if(mood!=='happy')moodTimer=setTimeout(()=>{$('farmer').innerHTML=farmerSVG('happy')},2600);
+}
+let toastT=0;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1900);}
+function floatText(text,anchor){
+  const r=(anchor||$('coins')).getBoundingClientRect();
+  const f=document.createElement('div');f.className='float';f.textContent=text;
+  f.style.left=(r.left+r.width/2-20)+'px';f.style.top=(r.top+r.height/2-10)+'px';
+  document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+}
+function addCoins(n,anchor){S.coins+=n;floatText('+'+fmt(n),anchor);sfx.coin();}
+
+/* ---------- ตัวทำโจทย์ (ใช้ซ้ำทั้งหน้าโจทย์และตอนซื้อเมล็ด) ---------- */
+let lastQ='';
+function mountQuiz(el,lv,opts){
+  let q;do{q=genQ(lv);}while(q.q===lastQ);lastQ=q.q;
+  el.innerHTML=`<div class="qcard"><div class="chickbig">${chickSVG('happy')}</div>
+    <div class="qbox"><div class="qmeta">${opts.meta}</div><div class="qtext">${q.q}</div></div></div>
+    <div class="choices" style="margin-top:12px">${q.opts.map(o=>`<button class="choice" data-v="${o}">${fmt(o)}</button>`).join('')}</div>
+    <div class="fb" style="margin-top:12px" aria-live="polite">เลือกคำตอบที่ถูกต้องเลย!</div>
+    <div class="acts" style="margin-top:10px"></div>`;
+  const fb=el.querySelector('.fb'),acts=el.querySelector('.acts'),btns=[...el.querySelectorAll('.choice')];
+  btns.forEach(b=>b.addEventListener('click',()=>{
+    const ok=Number(b.dataset.v)===q.ans;
+    btns.forEach(x=>{x.disabled=true;if(Number(x.dataset.v)===q.ans)x.classList.add('right');});
+    if(!ok)b.classList.add('wrong');
+    el.querySelector('.chickbig').innerHTML=chickSVG(ok?'happy':'sad');
+    const msg=opts.onAnswer(ok,q);
+    fb.className='fb '+(ok?'ok':'no');
+    fb.innerHTML=(ok?'<b>ถูกต้อง!</b> ':'<b>ยังไม่ถูก</b> คำตอบคือ '+fmt(q.ans)+' · ')+q.why+(msg?'<br>'+msg:'');
+    const nb=document.createElement('button');nb.className='btn';
+    nb.textContent=opts.nextLabel?opts.nextLabel(ok):'ข้อต่อไป';
+    nb.addEventListener('click',()=>opts.onNext(ok));
+    if(!(opts.autoClose&&ok))acts.appendChild(nb);
+    if(opts.autoClose&&ok)setTimeout(()=>opts.onNext(ok),1300);
+  }));
+}
+
+/* ---------- หน้าโจทย์ ---------- */
+function renderLvls(){
+  $('lvls').innerHTML=VEGS.map(v=>`<button class="lvl" data-lv="${v.lv}" aria-pressed="${S.lvl===v.lv}">ระดับ ${v.lv}</button>`).join('')
+    +`<div class="hint" style="flex-basis:100%">${VEGS[S.lvl-1].topic} · ได้ ${REWARD[S.lvl]} เหรียญ/ข้อ</div>`;
+}
+function nextQuiz(){
+  mountQuiz($('quizMount'),S.lvl,{
+    meta:`ระดับ ${S.lvl} · ตอบถูกได้ ${REWARD[S.lvl]} เหรียญ (+โบนัสถูกติดกัน)`,
+    onAnswer(ok){
+      if(ok){
+        S.st.correct++;S.st.streak++;S.st.best=Math.max(S.st.best,S.st.streak);
+        const bonus=Math.min(S.st.streak-1,5),got=REWARD[S.lvl]+bonus;
+        addCoins(got,$('quizMount').querySelector('.qtext'));sfx.ok();
+        say(['เก่งมาก!','สุดยอด!','ถูกเผงเลย!','ว้าว คิดเร็วจัง!'][ri(0,3)],'cheer');
+        save();renderHud();
+        return `ได้ <b>${got}</b> เหรียญ${bonus?` (โบนัสถูกติดกัน +${bonus})`:''}`;
+      }
+      S.st.streak=0;sfx.bad();say('ไม่เป็นไร ลองข้อต่อไปนะ','sad');save();renderHud();return '';
+    },
+    onNext:nextQuiz
+  });
+}
+
+/* ---------- หน้าฟาร์ม ---------- */
+function renderHud(){
+  $('coins').textContent=fmt(S.coins);
+  $('stCorrect').textContent=S.st.correct;$('stStreak').textContent=S.st.streak;$('stBest').textContent=S.st.best;
+  const t=farmTotal(),idx=t>=9?3:t>=5?2:t>=2?1:0;
+  $('farmname').innerHTML=`${FARMNAMES[idx]} <span>ระดับ ${t+1}</span>`;
+  $('soundBtn').setAttribute('aria-pressed',S.sound);$('soundBtn').textContent=S.sound?'🔊 เสียง':'🔇 ปิดเสียง';
+  renderSeedbar();renderShop();renderMarket();renderUpg();
+}
+function plotBtn(i){return $('plots').children[i];}
+function renderPlots(){
+  const box=$('plots');box.innerHTML='';
+  S.plots.forEach((p,i)=>{
+    const b=document.createElement('button');b.className='plot empty';b.dataset.i=i;b.dataset.stage='x';
+    b.setAttribute('aria-label','แปลงที่ '+(i+1));box.appendChild(b);
+  });
+  tick(true);
+}
+function tick(force){
+  const now=Date.now();
+  S.plots.forEach((p,i)=>{
+    const b=plotBtn(i);if(!b)return;
+    if(!p){if(b.dataset.stage!=='empty'||force){b.className='plot empty';b.dataset.stage='empty';b.innerHTML='<span class="plus">+</span>';}return;}
+    const v=vegById(p.v),pr=Math.min(1,(now-p.t)/growMs(v));
+    const stage=pr>=1?'ready':pr<.3?'seed':pr<.65?'sprout':'mid';
+    if(b.dataset.stage!==stage||force){
+      b.dataset.stage=stage;b.className='plot'+(stage==='ready'?' ready':'');
+      const art=stage==='ready'?vegIcon(p.v):stage==='seed'?SEEDSVG:stage==='sprout'?SPROUTSVG:MIDSVG;
+      b.innerHTML=`${art}<span class="tag">${stage==='ready'?'เก็บได้!':v.name}</span>${stage==='ready'?'':'<span class="bar"><i></i></span>'}`;
+    }
+    const bar=b.querySelector('.bar i');if(bar)bar.style.width=(pr*100)+'%';
+  });
+}
+function onPlot(i){
+  const p=S.plots[i];
+  if(!p){
+    if(!S.sel||!S.seeds[S.sel]){toast('เลือกเมล็ดด้านล่างก่อนนะ (ซื้อได้ที่ร้านเมล็ด)');say('ยังไม่มีเมล็ดเลย ไปร้านเมล็ดกัน!','happy');return;}
+    S.seeds[S.sel]--;S.plots[i]={v:S.sel,t:Date.now()};
+    if(!S.seeds[S.sel]){delete S.seeds[S.sel];S.sel=Object.keys(S.seeds)[0]||null;}
+    sfx.plant();say('ปลูกแล้ว! รอให้โตนะ','happy');save();tick(true);renderSeedbar();return;
+  }
+  const v=vegById(p.v),left=growMs(v)-(Date.now()-p.t);
+  if(left>0){toast(`${v.name}ยังไม่โต อีก ${Math.ceil(left/1000)} วินาที`);return;}
+  S.inv[p.v]=(S.inv[p.v]||0)+1;S.plots[i]=null;
+  sfx.pick();say(`เก็บ${v.name}ได้แล้ว เอาไปขายที่ตลาดนะ`,'cheer');
+  floatText('+1',plotBtn(i));save();tick(true);renderMarket();
+}
+function renderSeedbar(){
+  const ids=Object.keys(S.seeds).filter(k=>S.seeds[k]>0);
+  if(!ids.includes(S.sel))S.sel=ids[0]||null;
+  $('seedbar').innerHTML=ids.length?`<b>ถุงเมล็ด</b>`+ids.map(id=>`<button class="seedchip" data-id="${id}" aria-pressed="${S.sel===id}">${vegIcon(id)} ${vegById(id).name} ×${S.seeds[id]}</button>`).join('')+`<span class="hint">เลือกแล้วแตะแปลงว่าง</span>`
+    :`<b>ถุงเมล็ด</b><span class="hint">ยังว่างอยู่ ไปซื้อเมล็ดที่แท็บ “ร้านเมล็ด” ได้เลย</span>`;
+}
+
+/* ---------- ร้านเมล็ด ---------- */
+function renderShop(){
+  $('shopList').innerHTML=VEGS.map(v=>`<div class="row"><div class="ico">${vegIcon(v.id)}</div>
+    <div class="info"><b>${v.name}</b><span class="lvbadge">โจทย์ระดับ ${v.lv}</span>
+      <div>${v.topic}</div>
+      <div>โตใน ${Math.round(growMs(v)/1000)} วิ · ขายได้ <span class="price"><span class="coin">฿</span>${fmt(sellPrice(v))}</span></div></div>
+    <button class="btn gold" data-buy="${v.id}" ${S.coins<v.cost?'disabled':''}><span class="price"><span class="coin">฿</span>${fmt(v.cost)}</span></button></div>`).join('');
+}
+function openModal(title,node){
+  $('modalTitle').textContent=title;const b=$('modalBody');b.innerHTML='';
+  if(typeof node==='string')b.innerHTML=node;else b.appendChild(node);
+  $('modal').hidden=false;
+}
+function closeModal(){$('modal').hidden=true;$('modalBody').innerHTML='';}
+function gate(v){
+  if(S.coins<v.cost){toast('เหรียญยังไม่พอ');return;}
+  const wrap=document.createElement('div');
+  const info=document.createElement('div');info.className='hint';info.style.marginBottom='10px';
+  info.innerHTML=`ตอบโจทย์ระดับ ${v.lv} ถูก 1 ข้อ แล้วจ่าย <b>${v.cost}</b> เหรียญ เพื่อรับเมล็ด${v.name} 1 ถุง`;
+  const m=document.createElement('div');wrap.append(info,m);
+  openModal('ซื้อเมล็ด'+v.name,wrap);
+  const run=()=>mountQuiz(m,v.lv,{
+    meta:`ด่านซื้อเมล็ด · ระดับ ${v.lv}`,autoClose:true,
+    onAnswer(ok){
+      if(ok){S.coins-=v.cost;S.seeds[v.id]=(S.seeds[v.id]||0)+1;S.sel=v.id;sfx.ok();say('ได้เมล็ด'+v.name+'แล้ว!','cheer');save();renderHud();return `จ่าย ${v.cost} เหรียญ ได้เมล็ด${v.name} 1 ถุง`;}
+      sfx.bad();say('ลองใหม่อีกครั้งนะ ไม่เสียเหรียญ','sad');return 'ยังไม่เสียเหรียญ ลองข้อใหม่ได้เลย';
+    },
+    nextLabel:ok=>ok?'ปิด':'ลองข้อใหม่',
+    onNext(ok){if(ok)closeModal();else run();}
+  });
+  run();
+}
+
+/* ---------- ตลาด ---------- */
+function renderMarket(){
+  const ids=VEGS.filter(v=>S.inv[v.id]>0);
+  $('marketHint').textContent=S.up.stall?`แผงขายผักระดับ ${S.up.stall}: ราคาขายเพิ่ม ${S.up.stall*10}%`:'เก็บผักจากแปลงแล้วมาขายที่นี่';
+  $('marketList').innerHTML=ids.length?ids.map(v=>`<div class="row"><div class="ico">${vegIcon(v.id)}</div>
+    <div class="info"><b>${v.name} ×${S.inv[v.id]}</b><div>ลูกละ <span class="price"><span class="coin">฿</span>${fmt(sellPrice(v))}</span></div></div>
+    <button class="btn gold" data-sell="${v.id}">ขาย ${fmt(sellPrice(v)*S.inv[v.id])}</button></div>`).join(''):'<div class="empty-note">ยังไม่มีผักให้ขาย<br>ปลูกและเก็บเกี่ยวก่อนนะ</div>';
+  $('sellAll').hidden=ids.length<2;
+}
+function sell(id){
+  const v=vegById(id),n=S.inv[id]||0;if(!n)return 0;
+  const g=sellPrice(v)*n;S.inv[id]=0;S.coins+=g;return g;
+}
+function sellIds(ids){
+  let g=0;ids.forEach(i=>g+=sell(i));if(!g)return;
+  sfx.coin();floatText('+'+fmt(g),$('coins'));say(`ขายได้ ${fmt(g)} เหรียญ!`,'cheer');save();renderHud();
+}
+
+/* ---------- อัปเกรด ---------- */
+function renderUpg(){
+  $('upgList').innerHTML=Object.entries(UPG).map(([k,u])=>{
+    const lv=S.up[k],maxed=lv>=u.max,cost=u.costs[lv];
+    const extra=k==='plots'?` (${S.plots.length} → ${PLOTN[Math.min(lv+1,3)]} แปลง)`:'';
+    return `<div class="row"><div class="ico">${ICONS.upg}</div><div class="info"><b>${u.name}</b>
+      <span class="dots">${Array.from({length:u.max},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</span>
+      <div>${u.desc}${maxed?'':extra}</div></div>
+      ${maxed?'<span class="lvbadge">เต็มแล้ว</span>':`<button class="btn gold" data-up="${k}" ${S.coins<cost?'disabled':''}><span class="price"><span class="coin">฿</span>${fmt(cost)}</span></button>`}</div>`;
+  }).join('');
+}
+function upgrade(k){
+  const u=UPG[k],lv=S.up[k];if(lv>=u.max||S.coins<u.costs[lv])return;
+  S.coins-=u.costs[lv];S.up[k]++;
+  if(k==='plots')while(S.plots.length<PLOTN[S.up.plots])S.plots.push(null);
+  sfx.ok();say('ฟาร์มของเราเก่งขึ้นแล้ว!','cheer');toast(u.name+' ระดับ '+S.up[k]);
+  save();renderHud();if(k==='plots')renderPlots();else tick(true);
+}
+/* ---------- เริ่มเกม และผูกปุ่ม ---------- */
+function setTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name));
+  ['quiz','shop','market','upg'].forEach(n=>{$('pane-'+n).hidden=n!==name;});
+  renderHud();
+}
+document.querySelectorAll('[data-ic]').forEach(e=>{e.innerHTML=ICONS[e.dataset.ic];});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){sfx.pick();setTab(t.dataset.tab);}});
+$('lvls').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;S.lvl=Number(b.dataset.lv);save();renderLvls();nextQuiz();sfx.pick();});
+$('plots').addEventListener('click',e=>{const b=e.target.closest('.plot');if(b)onPlot(Number(b.dataset.i));});
+$('seedbar').addEventListener('click',e=>{const b=e.target.closest('.seedchip');if(b){S.sel=b.dataset.id;sfx.pick();save();renderSeedbar();}});
+$('shopList').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b&&!b.disabled)gate(vegById(b.dataset.buy));});
+$('marketList').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b)sellIds([b.dataset.sell]);});
+$('sellAll').addEventListener('click',()=>sellIds(VEGS.map(v=>v.id)));
+$('upgList').addEventListener('click',e=>{const b=e.target.closest('[data-up]');if(b&&!b.disabled)upgrade(b.dataset.up);});
+$('modalClose').addEventListener('click',closeModal);
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeModal();});
+$('soundBtn').addEventListener('click',()=>{S.sound=!S.sound;save();renderHud();sfx.pick();});
+$('resetBtn').addEventListener('click',()=>{
+  const w=document.createElement('div');
+  w.innerHTML='<p style="margin:0 0 10px">ลบเหรียญ ผัก และการอัปเกรดทั้งหมด แล้วเริ่มเกมใหม่?</p>';
+  const y=document.createElement('button');y.className='btn';y.style.background='var(--berry)';y.style.boxShadow='0 4px 0 #c9483c';y.textContent='ลบและเริ่มใหม่';
+  y.addEventListener('click',()=>{S=fresh();save();closeModal();renderLvls();renderPlots();renderHud();nextQuiz();say('เริ่มฟาร์มใหม่กันเลย!','cheer');});
+  w.appendChild(y);openModal('เริ่มเกมใหม่',w);
+});
+
+load();
+$('logoSvg').innerHTML=chickSVG('happy');
+$('hills').innerHTML=HILLS;$('barn').innerHTML=BARNSVG;$('farmer').innerHTML=farmerSVG('happy');
+renderLvls();renderPlots();renderHud();nextQuiz();
+if(S.coins>=20&&!S.st.correct&&!Object.keys(S.seeds).length&&!S.plots.some(Boolean))say('สวัสดี! ตอบโจทย์หาเหรียญ แล้วไปซื้อเมล็ดผักมาปลูกกัน','happy');
+setInterval(tick,500);
+
+</script>
+
+</body>
+</html>
